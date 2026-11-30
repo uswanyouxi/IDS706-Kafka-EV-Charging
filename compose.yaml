@@ -1,0 +1,148 @@
+name: campus-ev-charging
+
+services:
+  kafka:
+    image: apache/kafka:3.9.1
+    restart: unless-stopped
+    environment:
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: [CMD, /opt/kafka/bin/kafka-topics.sh, --bootstrap-server, kafka:9092, --list]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 40s
+
+  postgres:
+    image: postgres:16.11-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ev_charging
+      POSTGRES_USER: ev_app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your local .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./sql/001_ev_events.sql:/docker-entrypoint-initdb.d/001_ev_events.sql:ro
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U ev_app -d ev_charging"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  producer:
+    build: .
+    image: campus-ev-charging-python:phase1
+    command: [python, -m, app.producer]
+    restart: unless-stopped
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_TOPIC: ev-charging.telemetry.v1
+    depends_on:
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, python, -m, app.healthcheck]
+      interval: 15s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  raw-writer:
+    build: .
+    image: campus-ev-charging-python:phase1
+    command: [python, -m, app.raw_writer]
+    restart: unless-stopped
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_TOPIC: ev-charging.telemetry.v1
+      KAFKA_GROUP_ID: ev-charging-raw-writer-v1
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: ev_charging
+      PGUSER: ev_app
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your local .env}
+    depends_on:
+      kafka:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, python, -m, app.healthcheck]
+      interval: 15s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  minute-processor:
+    build: .
+    image: campus-ev-charging-python:phase2a
+    command: [python, -m, app.minute_processor]
+    restart: unless-stopped
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_TOPIC: ev-charging.telemetry.v1
+      KAFKA_GROUP_ID: ev-charging-minute-metrics-v1
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: ev_charging
+      PGUSER: ev_app
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your local .env}
+      METRICS_HEALTHCHECK: "true"
+    depends_on:
+      kafka:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, python, -m, app.healthcheck]
+      interval: 15s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: dashboard/Dockerfile
+    image: campus-ev-charging-dashboard:phase2b
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8503:8501"
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: ev_charging
+      PGUSER: ev_app
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your local .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minute-processor:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8501/_stcore/health', timeout=3).read()"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  kafka-data:
+  postgres-data:

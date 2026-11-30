@@ -1,0 +1,7 @@
+NAME                                    IMAGE                                  COMMAND                  SERVICE            CREATED             STATUS                       PORTS
+campus-ev-charging-dashboard-1          campus-ev-charging-dashboard:phase2b   "streamlit run dashb…"   dashboard          15 minutes ago      Up 15 minutes (healthy)      127.0.0.1:8503->8501/tcp
+campus-ev-charging-kafka-1              apache/kafka:3.9.1                     "/__cacert_entrypoin…"   kafka              About an hour ago   Up About an hour (healthy)   9092/tcp
+campus-ev-charging-minute-processor-1   campus-ev-charging-python:phase2a      "python -m app.minut…"   minute-processor   37 minutes ago      Up 37 minutes (healthy)
+campus-ev-charging-postgres-1           postgres:16.11-bookworm                "docker-entrypoint.s…"   postgres           3 hours ago         Up 3 hours (healthy)         5432/tcp
+campus-ev-charging-producer-1           campus-ev-charging-python:phase1       "python -m app.produ…"   producer           48 minutes ago      Up 48 minutes (healthy)
+campus-ev-charging-raw-writer-1         campus-ev-charging-python:phase1       "python -m app.raw_w…"   raw-writer         48 minutes ago      Up 48 minutes (healthy)

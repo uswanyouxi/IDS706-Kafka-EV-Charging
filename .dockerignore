@@ -1,0 +1,15 @@
+*
+!Dockerfile
+!requirements.txt
+!app/
+!app/**
+!tests/
+!tests/**
+!sql/
+!sql/**
+!dashboard/
+!dashboard/**
+**/__pycache__
+**/*.py[cod]
+.env
+.env.*

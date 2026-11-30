@@ -1,0 +1,5 @@
+streamlit==1.45.1
+pandas==2.2.3
+altair==5.5.0
+psycopg[binary]==3.2.6
+typing-extensions==4.12.2

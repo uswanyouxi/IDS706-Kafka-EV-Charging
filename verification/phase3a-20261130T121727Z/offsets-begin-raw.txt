@@ -1,0 +1,5 @@
+
+GROUP                     TOPIC                    PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID                                  HOST            CLIENT-ID
+ev-charging-raw-writer-v1 ev-charging.telemetry.v1 1          -               0               -               rdkafka-5e90d7dc-2964-439c-9823-62510d39d35e /172.20.0.5     rdkafka
+ev-charging-raw-writer-v1 ev-charging.telemetry.v1 2          839             839             0               rdkafka-5e90d7dc-2964-439c-9823-62510d39d35e /172.20.0.5     rdkafka
+ev-charging-raw-writer-v1 ev-charging.telemetry.v1 0          1678            1678            0               rdkafka-5e90d7dc-2964-439c-9823-62510d39d35e /172.20.0.5     rdkafka

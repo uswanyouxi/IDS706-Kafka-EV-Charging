@@ -1,0 +1,9 @@
+{
+    "observation_count":  7,
+    "first_observation_utc":  "2026-11-30 12:17:30.902882",
+    "last_observation_utc":  "2026-11-30 12:23:32.755573",
+    "elapsed_seconds":  361.852691,
+    "first_raw_count":  2520,
+    "last_raw_count":  2881,
+    "new_events":  361
+}
