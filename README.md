@@ -1,6 +1,8 @@
 # Campus EV Charging Live Monitor
 
-> **PUBLIC DASHBOARD URL: NOT DEPLOYED.** Replace this line only with a real URL after deployment and the deployed dashboard have been verified.
+> **Public dashboard:** [Campus EV Charging Live Monitor](https://shw.tail36b601.ts.net/)
+>
+> The public demo uses Tailscale Funnel and depends on the Windows host and Docker Compose services staying online.
 >
 > **Local dashboard:** http://localhost:8503
 
@@ -18,7 +20,7 @@ All telemetry is **synthetic**. There is no external dataset, real charger feed,
 
 The Python generator emits approximately one event per second in total, rotating through all six ports. Each port is sampled about every six seconds. Charging sessions last 5-15 minutes, separated by 30-120 seconds idle. Session IDs persist across samples; power fluctuates and tapers within the rated limit. Idle ports report zero power and no session ID. Simulation state resets if the producer restarts; persisted database and Kafka data remain in their project volumes.
 
-Implemented scope: raw ingestion (Phase 1), persisted minute aggregation (Phase 2A), local dashboard (Phase 2B), and timed verification/documentation (Phase 3A). Anomaly injection, anomaly detection, and public deployment are outside the completed scope.
+Implemented scope: raw ingestion (Phase 1), persisted minute aggregation (Phase 2A), local dashboard (Phase 2B), and timed verification/documentation (Phase 3A). The public dashboard is available through Tailscale Funnel. The optional anomaly detection extension is pending.
 
 ## Architecture
 
